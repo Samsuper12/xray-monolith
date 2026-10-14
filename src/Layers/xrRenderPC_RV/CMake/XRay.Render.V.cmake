@@ -50,6 +50,7 @@ add_module(XRay.Render.RV
   RenderVisual/vkRenderVisual.cppm
   
   ResourceManager.cppm
+  Resources/Texture.cppm
 
   RenderFactory/vkRenderFactory.cppm
   RenderFactory/vkUIShader.cppm
@@ -81,7 +82,6 @@ add_module(XRay.Render.RV
   Utils/Pipeline.cppm
   Utils/Slang.cppm
   Utils/Structs.cppm
-  Utils/Texture.cppm
   Utils/Vulkan.cppm
 )
 

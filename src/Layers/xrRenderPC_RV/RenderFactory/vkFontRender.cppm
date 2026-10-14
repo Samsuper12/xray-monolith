@@ -11,6 +11,7 @@ import RenderFactory.UIRender;
 import RenderFactory.RenderDeviceRender;
 import RV.HW;
 import RV.Utils;
+import xr.RV;
 
 // TODO: use quads
 // TODO: font antialiasing
@@ -27,7 +28,7 @@ public:
 
 private:
   std::shared_ptr<ShaderPass> shaderPass;
-  std::shared_ptr<AllocatedImage> texture;
+  std::shared_ptr<RV::Resources::Texture> texture;
 
   AllocatedBuffer vertexBuffer;
   VkDeviceAddress vertexBufferAddress;
@@ -53,9 +54,6 @@ vkFontRender::vkFontRender() : vertexBufferSize(16384 * 6) {
 vkFontRender::~vkFontRender() { HW.destroyBuffer(vertexBuffer); }
 
 void vkFontRender::Initialize(LPCSTR cShader, LPCSTR cTexture) {
-
-  auto texItt = DEV()->m_textures.find(cTexture);
-
   if (auto shaderItt = DEV()->m_passes.find(cShader);
       shaderItt != DEV()->m_passes.end()) {
     shaderPass = shaderItt->second;
@@ -83,8 +81,7 @@ void vkFontRender::Initialize(LPCSTR cShader, LPCSTR cTexture) {
     shaderPass = DEV()->createPass(cShader, cfg, pipelineInput);
   }
 
-  texture = texItt != DEV()->m_textures.end() ? texItt->second
-                                              : DEV()->createTexture(cTexture);
+  texture = RImplementation.CreateTexture(cTexture);
 }
 
 void vkFontRender::OnRender(CGameFont &owner) {
@@ -93,7 +90,7 @@ void vkFontRender::OnRender(CGameFont &owner) {
     return;
 
   if (!(owner.uFlags & CGameFont::fsValid)) {
-    VkExtent3D extent = texture->imageExtent;
+    VkExtent3D extent = texture->data.imageExtent;
     owner.vTS.set((int)extent.width, (int)extent.height);
     owner.fTCHeight = owner.fHeight / float(owner.vTS.y);
     owner.uFlags |= CGameFont::fsValid;
@@ -114,7 +111,7 @@ void vkFontRender::OnRender(CGameFont &owner) {
           HW.device, shaderPass->inputs.descriptorLayouts);
 
   DescriptorWriter dWriter;
-  dWriter.write_image(0, texture->imageView, HW.linearSampler,
+  dWriter.write_image(0, texture->data.imageView, HW.linearSampler,
                       VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                       VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
   dWriter.updatee_set(HW.device, frameDescriptorSet);

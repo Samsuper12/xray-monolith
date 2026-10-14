@@ -3,6 +3,7 @@
 #include <Render.h>
 
 import xr.RV;
+import RenderFactory.UIRender;
 
 extern void xrRender_initconsole();
 BOOL DllMainXrRenderRV()

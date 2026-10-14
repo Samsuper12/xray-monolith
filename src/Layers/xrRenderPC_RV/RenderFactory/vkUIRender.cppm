@@ -136,8 +136,8 @@ void vkUIRender::GetActiveTextureResolution(Fvector2 &res) {
     return;
   }
 
-  res.set(float(keepAliveUI.back()->texture->imageExtent.width),
-          float(keepAliveUI.back()->texture->imageExtent.height));
+  res.set(float(keepAliveUI.back()->texture->data.imageExtent.width),
+          float(keepAliveUI.back()->texture->data.imageExtent.height));
 }
 
 void vkUIRender::StartPrimitive(u32 iMaxVerts, ePrimitiveType primType,
@@ -175,7 +175,7 @@ void vkUIRender::FlushPrimitive() {
   auto cmd = HW.get_current_frame().cmdBuffer;
   TracyVkZone(HW.tracyCtx, cmd, "vkUIRender");
 
-  HW.set_ActiveTextureExtent(currentUI->texture->imageExtent);
+  HW.set_ActiveTextureExtent(currentUI->texture->data.imageExtent);
 
   VkRenderingAttachmentInfo colorAttachment =
       util::colorAttachmentInfo(HW.drawImage.imageView, std::nullopt);
@@ -189,7 +189,7 @@ void vkUIRender::FlushPrimitive() {
           HW.device, currentUI->shaderPass->inputs.descriptorLayouts);
 
   DescriptorWriter dWriter;
-  dWriter.write_image(0, currentUI->texture->imageView, HW.linearSampler,
+  dWriter.write_image(0, currentUI->texture->data.imageView, HW.linearSampler,
                       VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                       VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
   dWriter.updatee_set(HW.device, frameDescriptorSet);

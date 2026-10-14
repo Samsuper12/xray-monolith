@@ -11,7 +11,7 @@ import RV.ResourceManager;
 import xr.Core;
 import RV.Utils;
 import RV.HW;
-
+import xr.RV;
 // TODO: use json for default pipeline configs.
 // TODO: use ktx2 metadata for storing the framerate.
 // TODO: fix framerate
@@ -39,7 +39,7 @@ public:
 
   bool isInited{false};
   std::shared_ptr<ShaderPass> shaderPass;
-  std::shared_ptr<AllocatedImage> texture;
+  std::shared_ptr<RV::Resources::Texture> texture;
   std::string shaderName;
   std::string textureName;
 };
@@ -71,7 +71,7 @@ auto vkUIShader::OnFrame() -> void {
 
   if (frame == framerate) {
     textureLayer++;
-    textureLayer = textureLayer % texture->layersCount;
+    textureLayer = textureLayer % texture->data.layersCount;
   }
 
   frame = frame % framerate;
@@ -79,7 +79,6 @@ auto vkUIShader::OnFrame() -> void {
 
 void vkUIShader::create(LPCSTR sh, LPCSTR tex) {
   auto passItt = DEV()->m_passes.find(sh);
-  auto textureItt = DEV()->m_textures.find(tex);
 
   DescriptorLayoutBuilder layoutBuilder;
   layoutBuilder.addBinding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
@@ -127,9 +126,8 @@ void vkUIShader::create(LPCSTR sh, LPCSTR tex) {
     FS.r_close(_fs);
   }
 
-  this->texture = textureItt != DEV()->m_textures.end()
-                      ? textureItt->second
-                      : DEV()->createTexture(tex);
+  this->texture = RImplementation.CreateTexture(tex);
+
   if (!shaderPass) {
     Msg("[RV][ERR]: ShaderPass not created: %s. Using default", sh);
     shaderPass =
@@ -140,7 +138,8 @@ void vkUIShader::create(LPCSTR sh, LPCSTR tex) {
 
   if (!texture) {
     Msg("[RV][ERR]: Texture not created: %s. Using default", tex);
-    texture = DEV()->createTexture(errorTexture);
+    // TODO: std::string
+    texture = RImplementation.CreateTexture(std::string(errorTexture));
   }
 
   shaderName = sh;

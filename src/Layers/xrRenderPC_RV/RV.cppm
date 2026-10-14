@@ -6,7 +6,6 @@ module;
 #define VMA_STATIC_VULKAN_FUNCTIONS 0
 #define VMA_DYNAMIC_VULKAN_FUNCTIONS 0
 #include "vk_mem_alloc.h"
-
 #include "render_stub.hpp"
 #include "vulkan_main.hpp"
 #include <CustomHUD.h>
@@ -18,13 +17,15 @@ module;
 #include <LocatorAPI.h>
 #include <Render.h>
 #include <device.h>
+#include <memory>
 
 export module xr.RV;
 export import RV.Utils;
 export import RV.HW;
 export import RV.ResourceManager;
-export import RV.RenderFactory;
+import RenderFactory.RenderDeviceRender;
 
+export import RV.Resources.Texture;
 export class CRender : public IRender_interface, public pureFrame {
 
 public:
@@ -195,6 +196,9 @@ public:
   }
   virtual void models_Clear(BOOL b_complete) override { render_stub(); }
   virtual bool models_Exists(LPCSTR name) override { render_stub(); }
+
+  auto CreateTexture(const std::string &textureName)
+    -> std::shared_ptr<RV::Resources::Texture>;
 
   // anglobes: Sun Values
   virtual Fvector GetSunPosition() override{{render_stub();
@@ -393,4 +397,45 @@ IRenderVisual *CRender::model_Create(LPCSTR name,
   // DEV()->CreateModel(V);
   // FS.r_close(data);
   // // return DEV->CreateModel(name);
+}
+
+auto CRender::CreateTexture(const std::string &textureName)
+    -> std::shared_ptr<RV::Resources::Texture> {
+  std::fs::path texPath;
+  std::fs::path filename = textureName;
+
+  if (auto r =
+          DEV()->GetResource(textureName, IResource::ResourceType::Texture);
+      r) {
+    return std::dynamic_pointer_cast<RV::Resources::Texture>(r);
+  }
+
+  if (FS.exist(texPath, "$game_textures$", textureName.c_str(), ".dds")) {
+    FS.update_path(texPath, "$game_textures$",
+                   filename.replace_extension(".dds").c_str());
+
+    if (!FS.exist(texPath)) {
+      Msg("[RV][ERR]: texture: %s.dds not found.", textureName.c_str());
+      return nullptr;
+    }
+
+    // todo: use templates with it
+    auto texture = std::make_shared<RV::Resources::TextureDDS>(
+        RV::Resources::TextureDDS(textureName, texPath));
+    DEV()->AddResource(texture, IResource::ResourceType::Texture);
+    return texture;
+
+  } else if (FS.exist(texPath, "$game_textures$", textureName.c_str(),
+                      ".ktx2")) {
+    FS.update_path(texPath, "$game_textures$",
+                   filename.replace_extension(".ktx2").c_str());
+
+    auto texture = std::make_shared<RV::Resources::TextureKTX2>(
+        RV::Resources::TextureKTX2(textureName, texPath));
+    DEV()->AddResource(texture, IResource::ResourceType::Texture);
+    return texture;
+  }
+
+  Msg("[RV][ERR]: texture: %s not found.", textureName.c_str());
+  return nullptr;
 }

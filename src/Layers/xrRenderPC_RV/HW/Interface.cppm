@@ -72,8 +72,6 @@ public:
   AllocatedImage createImage(void *data, uint32_t dataSize, VkExtent3D size,
                              VkFormat format, VkImageUsageFlags flags,
                              bool mipmapped = false, uint32_t layers = 1);
-  AllocatedImage createImage(rv::texture::ktxTexsturePtr_t ktxtexture,
-                             VkImageUsageFlags flags);
 
   void deleteImage(AllocatedImage img) {
     vkDestroyImageView(device, img.imageView, nullptr);

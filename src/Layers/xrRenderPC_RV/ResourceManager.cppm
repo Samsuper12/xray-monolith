@@ -1,11 +1,12 @@
 module;
 #include "render_stub.hpp"
 #include <FS.h>
+#include <Fmesh.h>
 #include <LocatorAPI.h>
 #include <gli/gli.hpp>
+#include <memory>
+#include <unordered_map>
 #include <vulkan_main.hpp>
-#include <Fmesh.h>
-
 export module RV.ResourceManager;
 import xr.Core;
 import RV.HW;
@@ -25,21 +26,20 @@ struct ModelDef {
 };
 
 export struct IResource {
-  enum class Type {
-    Unknown,
-    Texture,
-    Pipeline
-  };
- 
+  std::string name;
+  std::filesystem::path path;
+
+  enum class ResourceType { Unknown, Texture, Pipeline } resourceType;
+
   // size_t CPUSize;
   // size_t GPUSize;
-  // Type type;
+  bool isLoaded;
+  // usedInLastFrame
+  // usedInLast10Frames?
 
-  // auto Load() -> void = 0;
-  // auto UpdateSize() -> void = 0;
-  
+  virtual auto Load() -> bool = 0;
+  virtual auto Unload() -> void = 0;
 };
-
 
 export class CResourceManager {
 
@@ -48,6 +48,8 @@ public:
   std::unordered_map<std::string, std::shared_ptr<ShaderPass>> m_passes;
   std::unordered_map<std::string, std::shared_ptr<AllocatedImage>> m_textures;
   std::unordered_map<std::string, size_t> modelIndices;
+
+  std::unordered_map<std::string, std::shared_ptr<IResource>> textures;
 
   CResourceManager() {
     m_passes.reserve(50);
@@ -60,11 +62,14 @@ public:
 
   auto createPass(std::fs::path shaderPath, PipelineConfig config,
                   PipelineInput input) -> std::shared_ptr<ShaderPass>;
-  auto createTexture(std::fs::path path) -> std::shared_ptr<AllocatedImage>;
+  auto AddResource(std::shared_ptr<IResource> ptr, IResource::ResourceType type)
+      -> void;
+  auto GetResource(const std::string &name, IResource::ResourceType type)
+      -> std::shared_ptr<IResource>;
 
-  //auto CreateModel(const std::fs::path& path) -> IRenderVisual*;
-  // auto CreateModelChild(const std::fs::path& path, IReader* data) ->
-  // IRenderVisual*;
+  // auto CreateModel(const std::fs::path& path) -> IRenderVisual*;
+  //  auto CreateModelChild(const std::fs::path& path, IReader* data) ->
+  //  IRenderVisual*;
 
   auto OnDeviceCreate(std::fs::path file) -> void;
   auto OnDeviceDestroy(bool bKeepTextures) -> void {}
@@ -181,88 +186,29 @@ auto CResourceManager::createPass(std::fs::path shaderPath,
   return pass;
 }
 
-auto CResourceManager::createTexture(std::fs::path path)
-    -> std::shared_ptr<AllocatedImage> {
-  PROF_EVENT();
-  ZoneText(path.c_str(), path.string().size());
-  std::shared_ptr<AllocatedImage> ret;
-  std::fs::path texPath;
+auto CResourceManager::AddResource(std::shared_ptr<IResource> ptr,
+                                   IResource::ResourceType type) -> void {
+  if (GetResource(ptr->name, type)) return;
 
-  if (FS.exist(texPath, "$game_textures$", path.c_str(), ".dds")) {
-    FS.update_path(texPath, "$game_textures$",
-                   path.replace_extension(".dds").c_str());
-
-    if (!FS.exist(texPath)) {
-      Msg("[RV][ERR]: texture: %s.dds not found.", texPath.c_str());
-      return nullptr;
-    }
-    auto ddsTex = rv::texture::load_dds_image(texPath);
-
-    if (!ddsTex || ddsTex->empty()) {
-      Msg("[RV][ERR]: Can't load texture: %s.dds.", texPath.c_str());
-      return nullptr;
-    }
-
-    if (ddsTex->target() != gli::target::TARGET_2D) {
-      Msg("[RV][ERR]: 2D arrays, 3D and CUBE textures currently out of "
-          "support! %s",
-          texPath.c_str());
-      return nullptr;
-    }
-
-    gli::texture2d tex2d(*ddsTex);
-
-    VkExtent3D extent{
-        .width = tex2d.extent().x,
-        .height = tex2d.extent().y,
-        .depth = 1,
-    };
-
-    auto format = rv::texture::gliToVkFormat(tex2d.format());
-    bool formatSupported =
-        format ? HW.formatIsSupported(format.value()) : false;
-
-    if (formatSupported) {
-      ret = std::make_shared<AllocatedImage>(
-          HW.createImage(tex2d.data(), tex2d.size(), extent, format.value(),
-                         VK_IMAGE_USAGE_SAMPLED_BIT));
-
-    } else {
-      // convert texture to rgba8888.
-      PROF_EVENT_N("Converting Texture");
-      ZoneText(path.c_str(), path.string().size());
-      Msg("[RV][ERR]: Texture format out of support. Converting to RGBA8. "
-          "Warning: consider huge performance loss during converting %s",
-          texPath.c_str());
-
-      auto convertedTex =
-          gli::convert<gli::texture2d>(tex2d, gli::FORMAT_RGBA8_UNORM_PACK32);
-
-      ret = std::make_shared<AllocatedImage>(
-          HW.createImage(convertedTex.data(), convertedTex.size(), extent,
-                         VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT));
-    }
-
-    m_textures[path] = ret;
-    return ret;
-
-  } else if (FS.exist(texPath, "$game_textures$", path.c_str(), ".ktx2")) {
-    FS.update_path(texPath, "$game_textures$",
-                   path.replace_extension(".ktx2").c_str());
-
-    auto [ktxTexturePtrOpt, msg] = rv::texture::load_ktx2_image(texPath);
-
-    if (!ktxTexturePtrOpt) {
-      Msg("[RV][ERR]: %s", msg.c_str());
-      return nullptr;
-    }
-    auto tex = std::make_shared<AllocatedImage>(
-        HW.createImage(ktxTexturePtrOpt.value(), VK_IMAGE_USAGE_SAMPLED_BIT));
-
-    m_textures[path] = tex;
-    return tex;
+  switch (type) {
+  case IResource::ResourceType::Texture:
+    textures[ptr->name] = ptr;
+    ptr->Load();
+    break;
+  default:
+    Msg("[RV][ERR]: unhandled resource type");
   }
+}
 
+auto CResourceManager::GetResource(const std::string &name,
+                                   IResource::ResourceType type)
+    -> std::shared_ptr<IResource> {
+  auto itt = textures.find(name);
+  if (itt != textures.end()) {
+    auto r = itt->second;
+    if (!r->isLoaded) r->Load();
+    return r;
+  }
   return nullptr;
 }
 
