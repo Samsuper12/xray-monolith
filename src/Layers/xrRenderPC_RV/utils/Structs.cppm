@@ -5,7 +5,6 @@ module;
 export module RV.Utils.Structs;
 import xr.Core;
 
-
 export struct AllocatedBuffer {
   VkBuffer buffer;
   VmaAllocation allocation;
@@ -20,35 +19,6 @@ export struct AllocatedImage {
   VkFormat imageFormat;
   uint32_t layersCount;
 };
-
-export enum class PipelineBlend {
-  None,
-  AlphaBlend,
-  Addictive
-};
-
-// TODO: sampler config
-// TODO: multisampling
-export struct PipelineConfig {
-  PipelineBlend blend;
-  bool zTest;
-  bool zWrite;
-};
-
-export struct PipelineInput {
-  VkDescriptorSetLayout globalDescriptorLayout;
-  std::vector<VkDescriptorSetLayout> descriptorLayouts;
-  std::vector<VkPushConstantRange> pcRanges;
-};
-
-export struct ShaderPass {
-	VkPipeline pipeline;
-	VkPipelineLayout pipelineLayout;
-
-	PipelineInput inputs;
-  PipelineConfig config;
-};
-
 
 export struct GPU_SceneData {
   glm::mat4 m_WVP;

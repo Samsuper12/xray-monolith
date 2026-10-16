@@ -12,16 +12,13 @@ import xr.Core;
 import RV.Utils;
 import RV.HW;
 import xr.RV;
+
 // TODO: use json for default pipeline configs.
 // TODO: use ktx2 metadata for storing the framerate.
 // TODO: fix framerate
-
 static constexpr uint32_t animationSpeed = 3;
 export class vkUIShader : public IUIShader {
-  // friend class vkUIRender;
   friend class vkDebugRender;
-  // friend class vkWallMarkArray;
-  // friend class CRender;
 
 public:
   virtual ~vkUIShader() { ; }
@@ -38,27 +35,27 @@ public:
   uint32_t textureLayer{0};
 
   bool isInited{false};
-  std::shared_ptr<ShaderPass> shaderPass;
+  std::shared_ptr<RV::Resources::RenderPass> renderPass;
   std::shared_ptr<RV::Resources::Texture> texture;
   std::string shaderName;
   std::string textureName;
 };
 
-static constexpr std::string_view defaultShader = "hud/default";
-static constexpr std::string_view errorTexture = "error_tex";
-static constexpr PipelineConfig defaultPipelineConfig{
-    .blend = PipelineBlend::None,
+static constexpr std::string defaultShader = "hud/default";
+static constexpr std::string errorTexture = "error_tex";
+static constexpr RV::Resources::RenderPass::PipelineConfig defaultPipelineConfig{
+    .blend = RV::Resources::RenderPass::PipelineBlend::None,
     .zTest = false,
     .zWrite = false,
 };
-
-static const std::map<std::string_view, PipelineConfig> uiConfigMap{
+// TODO: remove when RV::CreateRenderPass presets will be implemented
+static const std::map<std::string_view, RV::Resources::RenderPass::PipelineConfig> uiConfigMap{
     {"hud\\default",
-     {.blend = PipelineBlend::AlphaBlend, .zTest = false, .zWrite = false}},
+     {.blend = RV::Resources::RenderPass::PipelineBlend::AlphaBlend, .zTest = false, .zWrite = false}},
     {"hud\\cursor",
-     {.blend = PipelineBlend::AlphaBlend, .zTest = false, .zWrite = false}},
+     {.blend = RV::Resources::RenderPass::PipelineBlend::AlphaBlend, .zTest = false, .zWrite = false}},
     {"effects\\wallmark",
-     {.blend = PipelineBlend::Addictive, .zTest = true, .zWrite = false}},
+     {.blend = RV::Resources::RenderPass::PipelineBlend::Addictive, .zTest = true, .zWrite = false}},
 };
 
 void vkUIShader::Copy(IUIShader &_in) { *this = *((vkUIShader *)&_in); }
@@ -78,65 +75,72 @@ auto vkUIShader::OnFrame() -> void {
 }
 
 void vkUIShader::create(LPCSTR sh, LPCSTR tex) {
-  auto passItt = DEV()->m_passes.find(sh);
-
-  DescriptorLayoutBuilder layoutBuilder;
-  layoutBuilder.addBinding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
-
-  PipelineInput pipelineInput = {
-      .globalDescriptorLayout = HW.sceneDescriptorLayout,
-      .descriptorLayouts =
-          {
-              layoutBuilder.build(HW.device, VK_SHADER_STAGE_FRAGMENT_BIT),
-          },
-      .pcRanges = {
-          VkPushConstantRange{.stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
-                              .offset = 0,
-                              .size = sizeof(GPU_UIPC)},
-      }};
-
-  PipelineConfig config;
-
-  if (auto configItt = uiConfigMap.find(sh); configItt != uiConfigMap.end()) {
-    config = configItt->second;
+  if (auto rp = RImplementation.GetRenderPass(sh); rp) {
+    renderPass = rp;
   } else {
-    Msg("[RV][ERR]: Found no optimal blenging for the shader: %s", sh);
-    config = {
-        .blend = PipelineBlend::AlphaBlend,
-        .zTest = false,
-        .zWrite = false,
-    };
+    DescriptorLayoutBuilder layoutBuilder;
+    layoutBuilder.addBinding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
+
+    RV::Resources::RenderPass::PipelineInput pipelineInput = {
+        .descriptorLayouts =
+            {
+                layoutBuilder.build(HW.device, VK_SHADER_STAGE_FRAGMENT_BIT),
+            },
+        .pcRanges = {
+            VkPushConstantRange{.stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
+                                .offset = 0,
+                                .size = sizeof(GPU_UIPC)},
+        }};
+
+    RV::Resources::RenderPass::PipelineConfig config;
+
+    if (auto configItt = uiConfigMap.find(sh); configItt != uiConfigMap.end()) {
+      config = configItt->second;
+    } else {
+      Msg("[RV][ERR]: Found no optimal blenging for the shader: %s", sh);
+      config = {
+          .blend = RV::Resources::RenderPass::PipelineBlend::AlphaBlend,
+          .zTest = false,
+          .zWrite = false,
+      };
+    }
+    auto shader = RImplementation.CreateShader(sh);
+    if (!shader->isLoaded) {
+      Msg("[RV][ERR]: failed to found shader %s", sh);
+      return;
+    }
+
+    renderPass =
+        RImplementation.CreateRenderPass(sh, shader, pipelineInput, config);
+
+    // TODO: move to RV::CreateTexture
+    // check if it's an animation
+    std::fs::path texPath;
+    if (FS.exist(texPath, "$game_textures$", tex, ".seq")) {
+      char buffer[256];
+      IReader *_fs = FS.r_open(texPath.c_str());
+
+      _fs->r_string(buffer, sizeof(buffer));
+      auto fps = atoi(buffer);
+
+      this->framerate = animationSpeed; // 1000 / fps;
+      this->isAnimation = true;
+      FS.r_close(_fs);
+    }
+
+    if (!renderPass->isLoaded) {
+      Msg("[RV][ERR]: RenderPass not created: %s. Using default", sh);
+      auto ds = RImplementation.CreateShader(defaultShader);
+      renderPass = RImplementation.CreateRenderPass(
+          defaultShader, ds, pipelineInput, defaultPipelineConfig);
+      if (!renderPass)
+        Msg("[RV][ERR]: Default shader fault too. Stange.");
+    }
   }
 
-  this->shaderPass = passItt != DEV()->m_passes.end()
-                         ? passItt->second
-                         : DEV()->createPass(sh, config, pipelineInput);
+  texture = RImplementation.CreateTexture(tex);
 
-  // check if it's an animation
-  std::fs::path texPath;
-  if (FS.exist(texPath, "$game_textures$", tex, ".seq")) {
-    char buffer[256];
-    IReader *_fs = FS.r_open(texPath.c_str());
-
-    _fs->r_string(buffer, sizeof(buffer));
-    auto fps = atoi(buffer);
-
-    this->framerate = animationSpeed; // 1000 / fps;
-    this->isAnimation = true;
-    FS.r_close(_fs);
-  }
-
-  this->texture = RImplementation.CreateTexture(tex);
-
-  if (!shaderPass) {
-    Msg("[RV][ERR]: ShaderPass not created: %s. Using default", sh);
-    shaderPass =
-        DEV()->createPass(defaultShader, defaultPipelineConfig, pipelineInput);
-    if (!shaderPass)
-      Msg("[RV][ERR]: Default shader fault too. Stange.");
-  }
-
-  if (!texture) {
+  if (!texture->isLoaded) {
     Msg("[RV][ERR]: Texture not created: %s. Using default", tex);
     // TODO: std::string
     texture = RImplementation.CreateTexture(std::string(errorTexture));

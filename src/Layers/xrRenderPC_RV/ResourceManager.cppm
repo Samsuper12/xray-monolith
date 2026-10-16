@@ -3,7 +3,6 @@ module;
 #include <FS.h>
 #include <Fmesh.h>
 #include <LocatorAPI.h>
-#include <gli/gli.hpp>
 #include <memory>
 #include <unordered_map>
 #include <vulkan_main.hpp>
@@ -28,8 +27,12 @@ struct ModelDef {
 export struct IResource {
   std::string name;
   std::filesystem::path path;
+  enum class ResourceType { None, Texture, RenderPass, Shader } resourceType;
 
-  enum class ResourceType { Unknown, Texture, Pipeline } resourceType;
+  IResource(const std::string &name, const std::filesystem::path path,
+            ResourceType type)
+      : name(name), path(path), resourceType(type), isLoaded(false) {}
+  virtual ~IResource() {}
 
   // size_t CPUSize;
   // size_t GPUSize;
@@ -45,23 +48,20 @@ export class CResourceManager {
 
 public:
   std::vector<ModelDef> models;
-  std::unordered_map<std::string, std::shared_ptr<ShaderPass>> m_passes;
-  std::unordered_map<std::string, std::shared_ptr<AllocatedImage>> m_textures;
   std::unordered_map<std::string, size_t> modelIndices;
 
   std::unordered_map<std::string, std::shared_ptr<IResource>> textures;
+  std::unordered_map<std::string, std::shared_ptr<IResource>> shaders;
+  std::unordered_map<std::string, std::shared_ptr<IResource>> renderPasses;
 
   CResourceManager() {
-    m_passes.reserve(50);
-    m_textures.reserve(200);
-    models.reserve(100);
-    modelIndices.reserve(100);
+    textures.reserve(1000);
+    shaders.reserve(1000);
+    renderPasses.reserve(500);
   }
 
   ~CResourceManager() { render_stub(); }
 
-  auto createPass(std::fs::path shaderPath, PipelineConfig config,
-                  PipelineInput input) -> std::shared_ptr<ShaderPass>;
   auto AddResource(std::shared_ptr<IResource> ptr, IResource::ResourceType type)
       -> void;
   auto GetResource(const std::string &name, IResource::ResourceType type)
@@ -78,137 +78,76 @@ public:
   auto reset_end() -> void {}
 
 private:
-  std::unique_ptr<rv::utils::slang_shader::Loader> slangLoader;
+  // std::unique_ptr<rv::utils::slang_shader::Loader> slangLoader;
 };
 
 auto CResourceManager::OnDeviceCreate(std::fs::path file) -> void {
   PROF_EVENT();
-  auto shadersRoot = rv::utils::slang_shader::getShaderRoot();
-  std::vector<const char *> shaderLoadPath = {
-      shadersRoot.c_str(),
-  };
-  slangLoader =
-      std::make_unique<rv::utils::slang_shader::Loader>(shaderLoadPath);
 }
 
-auto CResourceManager::createPass(std::fs::path shaderPath,
-                                  PipelineConfig config, PipelineInput input)
-    -> std::shared_ptr<ShaderPass> {
-  PROF_EVENT();
-  ZoneText(shaderPath.c_str(), shaderPath.string().size());
-  VkShaderModule vertexModule, fragmentModule;
-  auto shPath = rv::utils::slang_shader::getShaderPath(shaderPath);
-  auto pass = std::make_shared<ShaderPass>();
-  pass->config = config;
-  pass->inputs = input;
-
-  if (!shPath) {
-    Msg("[RV][ERR]: shader: %s not found.", shaderPath.c_str());
-    return nullptr;
-  }
-
-  std::string entry_points[] = {
-      "vertexMain",
-      "fragmentMain",
-  };
-
-  auto p = shPath.value();
-  normalize_path(p);
-  auto slangShaders = slangLoader->load(HW.device, p, entry_points);
-
-  if (slangShaders.empty()) {
-    Msg("[RV][ERR]: shader: %s failed to compile.", shaderPath.c_str());
-    return nullptr;
-  }
-
-  vertexModule = slangShaders["vertexMain"];
-  fragmentModule = slangShaders["fragmentMain"];
-
-  std::vector<VkDescriptorSetLayout> inputLayouts{
-      pass->inputs.globalDescriptorLayout};
-  inputLayouts.insert(inputLayouts.end(),
-                      pass->inputs.descriptorLayouts.begin(),
-                      pass->inputs.descriptorLayouts.end());
-
-  VkPipelineLayoutCreateInfo layoutInfo{
-      .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-      .pNext = nullptr,
-      .setLayoutCount = inputLayouts.size(),
-      .pSetLayouts = inputLayouts.data(),
-      .pushConstantRangeCount = pass->inputs.pcRanges.size(),
-      .pPushConstantRanges = pass->inputs.pcRanges.data(),
-  };
-
-  auto result = vkCreatePipelineLayout(HW.device, &layoutInfo, nullptr,
-                                       &pass->pipelineLayout);
-  if (result != VK_SUCCESS) {
-    Msg("[RV][ERR]: pipeline layout: %s not compiled.", shaderPath.c_str());
-    vkDestroyShaderModule(HW.device, vertexModule, nullptr);
-    vkDestroyShaderModule(HW.device, fragmentModule, nullptr);
-    return nullptr;
-  }
-
-  PipelineBuilder pipelineBuilder;
-  pipelineBuilder.layout = pass->pipelineLayout;
-  pipelineBuilder.setShaders(vertexModule, fragmentModule);
-  pipelineBuilder.setInputTopology(VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST);
-  pipelineBuilder.setPolygonMode(VK_POLYGON_MODE_FILL);
-  pipelineBuilder.setCullMode(VK_CULL_MODE_NONE,
-                              VK_FRONT_FACE_COUNTER_CLOCKWISE);
-  pipelineBuilder.setMultisampleNone();
-  switch (config.blend) {
-  case PipelineBlend::Addictive:
-    pipelineBuilder.enableBlendingAdditive();
-    break;
-  case PipelineBlend::AlphaBlend:
-    pipelineBuilder.enableBlendingAlphablend();
-    break;
-  case PipelineBlend::None:
-  default:
-    pipelineBuilder.disableBlending();
-  }
-  pipelineBuilder.enableDepthtest(config.zTest ? VK_TRUE : VK_FALSE,
-                                  config.zWrite ? VK_TRUE : VK_FALSE,
-                                  VK_COMPARE_OP_ALWAYS);
-  pipelineBuilder.setColorAttachementFormat(HW.drawImage.imageFormat);
-  pipelineBuilder.setDepthFormat(HW.depthImage.imageFormat);
-
-  pass->pipeline = pipelineBuilder.build(HW.device);
-  vkDestroyShaderModule(HW.device, vertexModule, nullptr);
-  vkDestroyShaderModule(HW.device, fragmentModule, nullptr);
-
-  if (pass->pipeline == VK_NULL_HANDLE) {
-    Msg("[RV][ERR]: pipeline: %s not compiled.", shaderPath.c_str());
-    return nullptr;
-  }
-
-  m_passes.try_emplace(shaderPath, pass);
-  return pass;
-}
-
+// TODO: fix an issue when one name used twice.
 auto CResourceManager::AddResource(std::shared_ptr<IResource> ptr,
                                    IResource::ResourceType type) -> void {
-  if (GetResource(ptr->name, type)) return;
+  if (GetResource(ptr->name, type))
+    return;
 
   switch (type) {
   case IResource::ResourceType::Texture:
     textures[ptr->name] = ptr;
-    ptr->Load();
+    break;
+  case IResource::ResourceType::Shader:
+    shaders[ptr->name] = ptr;
+    break;
+  case IResource::ResourceType::RenderPass:
+    renderPasses[ptr->name] = ptr;
     break;
   default:
     Msg("[RV][ERR]: unhandled resource type");
+    return;
   }
+  ptr->Load();
 }
 
 auto CResourceManager::GetResource(const std::string &name,
                                    IResource::ResourceType type)
     -> std::shared_ptr<IResource> {
-  auto itt = textures.find(name);
-  if (itt != textures.end()) {
-    auto r = itt->second;
-    if (!r->isLoaded) r->Load();
-    return r;
+
+  switch (type) {
+  case IResource::ResourceType::Texture: {
+    auto itt = textures.find(name);
+    if (itt != textures.end()) {
+      auto r = itt->second;
+      if (!r->isLoaded)
+        r->Load();
+      return r;
+    }
+    break;
   }
+  case IResource::ResourceType::Shader: {
+    auto itt = shaders.find(name);
+    if (itt != shaders.end()) {
+      auto r = itt->second;
+      if (!r->isLoaded)
+        r->Load();
+      return r;
+    }
+    break;
+  }
+  case IResource::ResourceType::RenderPass: {
+    auto itt = renderPasses.find(name);
+    if (itt != renderPasses.end()) {
+      auto r = itt->second;
+      if (!r->isLoaded)
+        r->Load();
+      return r;
+    }
+    break;
+  }
+  default:
+    Msg("[RV][ERR]: unhandled resource type");
+    break;
+  }
+
   return nullptr;
 }
 

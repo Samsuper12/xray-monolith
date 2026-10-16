@@ -27,7 +27,7 @@ public:
   virtual void OnRender(CGameFont &owner);
 
 private:
-  std::shared_ptr<ShaderPass> shaderPass;
+  std::shared_ptr<RV::Resources::RenderPass> renderPass;
   std::shared_ptr<RV::Resources::Texture> texture;
 
   AllocatedBuffer vertexBuffer;
@@ -54,15 +54,13 @@ vkFontRender::vkFontRender() : vertexBufferSize(16384 * 6) {
 vkFontRender::~vkFontRender() { HW.destroyBuffer(vertexBuffer); }
 
 void vkFontRender::Initialize(LPCSTR cShader, LPCSTR cTexture) {
-  if (auto shaderItt = DEV()->m_passes.find(cShader);
-      shaderItt != DEV()->m_passes.end()) {
-    shaderPass = shaderItt->second;
+  if (auto rp = RImplementation.GetRenderPass(cShader); rp) {
+    renderPass = rp;
   } else {
     DescriptorLayoutBuilder layoutBuilder;
     layoutBuilder.addBinding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
 
-    PipelineInput pipelineInput = {
-        .globalDescriptorLayout = HW.sceneDescriptorLayout,
+    RV::Resources::RenderPass::PipelineInput pipelineInput = {
         .descriptorLayouts =
             {
                 layoutBuilder.build(HW.device, VK_SHADER_STAGE_FRAGMENT_BIT),
@@ -73,20 +71,29 @@ void vkFontRender::Initialize(LPCSTR cShader, LPCSTR cTexture) {
                                 .size = sizeof(GPU_BasePushConstantData)},
         }};
 
-    PipelineConfig cfg{
-        .blend = PipelineBlend::AlphaBlend,
+    RV::Resources::RenderPass::PipelineConfig cfg{
+        .blend = RV::Resources::RenderPass::PipelineBlend::AlphaBlend,
         .zTest = false,
         .zWrite = false,
     };
-    shaderPass = DEV()->createPass(cShader, cfg, pipelineInput);
+    auto shader = RImplementation.CreateShader(cShader);
+    renderPass = RImplementation.CreateRenderPass(cShader, shader, pipelineInput, cfg);
+  }
+
+  if (!renderPass->isLoaded) {
+    Msg("[RV][ERR]: Font RenderPass not created: %s.", cShader);
   }
 
   texture = RImplementation.CreateTexture(cTexture);
+
+  if (!texture->isLoaded) {
+    Msg("[RV][ERR]: Font texture not created: %s", cTexture);
+  }
 }
 
 void vkFontRender::OnRender(CGameFont &owner) {
   PROF_EVENT_N("vkFontRender");
-  if (!shaderPass || !texture)
+  if (!renderPass->isLoaded || !texture->isLoaded)
     return;
 
   if (!(owner.uFlags & CGameFont::fsValid)) {
@@ -108,7 +115,7 @@ void vkFontRender::OnRender(CGameFont &owner) {
       util::renderingInfo(HW.drawExtent, &colorAttachment, &depthAttachment);
   VkDescriptorSet frameDescriptorSet =
       HW.get_current_frame().frameDescriptors.allocate(
-          HW.device, shaderPass->inputs.descriptorLayouts);
+          HW.device, renderPass->inputs.descriptorLayouts);
 
   DescriptorWriter dWriter;
   dWriter.write_image(0, texture->data.imageView, HW.linearSampler,
@@ -119,9 +126,9 @@ void vkFontRender::OnRender(CGameFont &owner) {
   std::array descriptorSets = {HW.sceneDescriptorSet, frameDescriptorSet};
   vkCmdBeginRendering(cmd, &renderingInfo);
 
-  vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, shaderPass->pipeline);
+  vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, renderPass->pipeline);
   vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                          shaderPass->pipelineLayout, 0, descriptorSets.size(),
+                          renderPass->pipelineLayout, 0, descriptorSets.size(),
                           descriptorSets.data(), 0, nullptr);
 
   if (auto frameNumber = HW.frameNumber; currentFrame != frameNumber) {
@@ -301,7 +308,7 @@ void vkFontRender::OnRender(CGameFont &owner) {
         .vertexIndex = vertexCursor,
     };
 
-    vkCmdPushConstants(cmd, shaderPass->pipelineLayout,
+    vkCmdPushConstants(cmd, renderPass->pipelineLayout,
                        VK_SHADER_STAGE_VERTEX_BIT, 0,
                        sizeof(GPU_BasePushConstantData), &pc);
 

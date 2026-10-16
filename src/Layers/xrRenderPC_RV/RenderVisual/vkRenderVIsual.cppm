@@ -34,7 +34,7 @@ export struct IRender_Mesh {
   virtual ~IRender_Mesh() { }//HW.destroyBuffer(vertexBuffer); }
 };
 
-export class vkRender_Visual : public IRenderVisual, public IResource {
+export class vkRender_Visual : public IRenderVisual {// , public IResource {
 public:
   ogf_desc desc;
   uint32_t dbg_id;
@@ -55,7 +55,7 @@ public:
   // Common data for rendering
   uint32_t Type;                      // visual's type
   vis_data vis;                       // visibility-data
-  std::shared_ptr<ShaderPass> shader; // pipe state, shared
+  //std::shared_ptr<ShaderPass> shader; // pipe state, shared
   std::shared_ptr<AllocatedImage> texture;
   uint32_t skinning;
 
@@ -79,11 +79,11 @@ public:
   virtual ~vkRender_Visual() {}
 };
 
-static constexpr PipelineConfig pipelineConfigDefault {
-	.blend = PipelineBlend::None,
-	.zTest = true,
-	.zWrite = false,
-};
+// static constexpr PipelineConfig pipelineConfigDefault {
+// 	.blend = PipelineBlend::None,
+// 	.zTest = true,
+// 	.zWrite = false,
+// };
 
 
 void vkRender_Visual::Load(const char* N, IReader* data, u32 flags)

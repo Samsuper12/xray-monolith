@@ -26,6 +26,8 @@ export import RV.ResourceManager;
 import RenderFactory.RenderDeviceRender;
 
 export import RV.Resources.Texture;
+export import RV.Resources.Shader;
+export import RV.Resources.RenderPass;
 export class CRender : public IRender_interface, public pureFrame {
 
 public:
@@ -198,7 +200,24 @@ public:
   virtual bool models_Exists(LPCSTR name) override { render_stub(); }
 
   auto CreateTexture(const std::string &textureName)
-    -> std::shared_ptr<RV::Resources::Texture>;
+      -> std::shared_ptr<RV::Resources::Texture>;
+
+  auto CreateRenderPass(const std::string &name,
+                        const std::shared_ptr<RV::Resources::Shader> &shader,
+                        RV::Resources::RenderPass::PipelineInput inputs =
+                            RV::Resources::RenderPass::DefaultInput,
+                        RV::Resources::RenderPass::PipelineConfig config =
+                            RV::Resources::RenderPass::DefaultConfig)
+      -> std::shared_ptr<RV::Resources::RenderPass>;
+
+  auto GetRenderPass(const std::string &name)
+      -> std::shared_ptr<RV::Resources::RenderPass>;
+
+  // TODO: create RenderPass presets
+  // auto CreateRenderPass(const std::string& name, const)
+
+  auto CreateShader(const std::string &name)
+      -> std::shared_ptr<RV::Resources::Shader>;
 
   // anglobes: Sun Values
   virtual Fvector GetSunPosition() override{{render_stub();
@@ -438,4 +457,40 @@ auto CRender::CreateTexture(const std::string &textureName)
 
   Msg("[RV][ERR]: texture: %s not found.", textureName.c_str());
   return nullptr;
+}
+
+auto CRender::CreateShader(const std::string &name)
+    -> std::shared_ptr<RV::Resources::Shader> {
+  if (auto s = DEV()->GetResource(name, IResource::ResourceType::Shader); s) {
+    return std::dynamic_pointer_cast<RV::Resources::Shader>(s);
+  }
+
+  auto shader =
+      std::make_shared<RV::Resources::Shader>(RV::Resources::Shader(name));
+  DEV()->AddResource(shader, IResource::ResourceType::Shader);
+  return shader;
+}
+
+auto CRender::CreateRenderPass(
+    const std::string &name,
+    const std::shared_ptr<RV::Resources::Shader> &shader,
+    RV::Resources::RenderPass::PipelineInput inputs,
+    RV::Resources::RenderPass::PipelineConfig config)
+    -> std::shared_ptr<RV::Resources::RenderPass> {
+  if (auto r = DEV()->GetResource(name, IResource::ResourceType::RenderPass);
+      r) {
+    return std::dynamic_pointer_cast<RV::Resources::RenderPass>(r);
+  }
+  auto renderPass = std::make_shared<RV::Resources::RenderPass>(
+      RV::Resources::RenderPass(name, shader, config, inputs));
+  DEV()->AddResource(renderPass, IResource::ResourceType::RenderPass);
+  return renderPass;
+}
+
+auto CRender::GetRenderPass(const std::string &name)
+    -> std::shared_ptr<RV::Resources::RenderPass> {
+  auto r = DEV()->GetResource(name, IResource::ResourceType::RenderPass);
+  return r && r->isLoaded
+             ? std::dynamic_pointer_cast<RV::Resources::RenderPass>(r)
+             : nullptr;
 }

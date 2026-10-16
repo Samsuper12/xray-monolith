@@ -138,3 +138,12 @@ inline auto getShaderPath(std::fs::path shader_name)
   return std::nullopt;
 }
 } // namespace rv::utils::slang_shader
+
+// TODO:
+static auto shadersRoot = rv::utils::slang_shader::getShaderRoot();
+static std::vector<const char *> shaderLoadPath = {
+    shadersRoot.c_str(),
+};
+
+export std::unique_ptr<rv::utils::slang_shader::Loader> slangLoader =
+    std::make_unique<rv::utils::slang_shader::Loader>(shaderLoadPath);

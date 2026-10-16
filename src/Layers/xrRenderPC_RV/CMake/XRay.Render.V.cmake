@@ -51,6 +51,8 @@ add_module(XRay.Render.RV
   
   ResourceManager.cppm
   Resources/Texture.cppm
+  Resources/Shader.cppm
+  Resources/RenderPass.cppm
 
   RenderFactory/vkRenderFactory.cppm
   RenderFactory/vkUIShader.cppm

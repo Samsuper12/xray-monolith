@@ -79,7 +79,7 @@ void vkUIRender::SetShader(IUIShader &shader) {
     vertexIndex = 0;
   }
 
-  if (!vkShader->shaderPass || !vkShader->texture) {
+  if (!vkShader->renderPass->isLoaded || !vkShader->texture->isLoaded) {
     skipCurrentDraw = true;
     Msg("[RV][ATTENTION]: Skipping UIShader: %s, %s",
         vkShader->shaderName.c_str(), vkShader->textureName.c_str());
@@ -186,7 +186,7 @@ void vkUIRender::FlushPrimitive() {
       util::renderingInfo(HW.drawExtent, &colorAttachment, &depthAttachment);
   VkDescriptorSet frameDescriptorSet =
       HW.get_current_frame().frameDescriptors.allocate(
-          HW.device, currentUI->shaderPass->inputs.descriptorLayouts);
+          HW.device, currentUI->renderPass->inputs.descriptorLayouts);
 
   DescriptorWriter dWriter;
   dWriter.write_image(0, currentUI->texture->data.imageView, HW.linearSampler,
@@ -203,12 +203,12 @@ void vkUIRender::FlushPrimitive() {
   std::array descriptorSets = {HW.sceneDescriptorSet, frameDescriptorSet};
   vkCmdBeginRendering(cmd, &renderingInfo);
   vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                    currentUI->shaderPass->pipeline);
+                    currentUI->renderPass->pipeline);
   vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                          currentUI->shaderPass->pipelineLayout, 0,
+                          currentUI->renderPass->pipelineLayout, 0,
                           descriptorSets.size(), descriptorSets.data(), 0,
                           nullptr);
-  vkCmdPushConstants(cmd, currentUI->shaderPass->pipelineLayout,
+  vkCmdPushConstants(cmd, currentUI->renderPass->pipelineLayout,
                      VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(GPU_UIPC), &pc);
   vkCmdDraw(cmd, vertexIndex, 1, 0, 0);
   vkCmdEndRendering(cmd);

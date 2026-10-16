@@ -259,21 +259,18 @@ static inline void ktxTextureDeleter(ktxTexture2 *ktxTex) {
 
 export namespace RV::Resources {
 struct Texture : public IResource {
-
-  enum class OriginType : uint8_t { None, DDS, KTX2 } type;
+  using inherited = IResource;
+  enum class OriginType : uint8_t { None, DDS, KTX2 } originType;
   // TODO: enum class TextureType : uint8_t {2D, 3D, etc}
 
   VkFormat originalFormat;
   bool isConverted;
   AllocatedImage data;
 
-  Texture(std::string_view name, std::filesystem::path path, OriginType type)
-      : type(type), originalFormat(VK_FORMAT_UNDEFINED),
+  Texture(const std::string& name, const std::filesystem::path& path, OriginType type)
+      : inherited(name, path, ResourceType::Texture), originalFormat(VK_FORMAT_UNDEFINED),
         isConverted(false), data(AllocatedImage{}) {
-    this->name = name;
-    this->path = path;
-    isLoaded = false;
-    resourceType = ResourceType::Texture;
+    originType = type;
   };
 
   virtual ~Texture() { Unload(); }
@@ -282,18 +279,18 @@ struct Texture : public IResource {
     PROF_EVENT();
     ZoneText(path.c_str(), path.string().size());
   }
+  
   virtual void Unload() override {
     PROF_EVENT();
     ZoneText(path.c_str(), path.string().size());
-    if (isLoaded) {
+    if (inherited::isLoaded) {
       HW.deleteImage(data);
-      isLoaded = false;
+      inherited::isLoaded = false;
     }
   }
 };
 
 class TextureDDS : public Texture {
-
 public:
   static auto GLIToVkFormat(gli::format format) -> std::optional<VkFormat> {
     auto itt = gliToVkFormatMap.find(format);
@@ -304,7 +301,7 @@ public:
       return std::nullopt;
   }
 
-  TextureDDS(std::string_view name, std::filesystem::path path,
+  TextureDDS(const std::string& name, const std::filesystem::path& path,
              OriginType type = Texture::OriginType::DDS)
       : Texture(name, path, type) {}
 
@@ -380,7 +377,7 @@ public:
 class TextureKTX2 : public Texture {
 public:
   using ktxTexsturePtr_t = std::shared_ptr<ktxTexture2>;
-  TextureKTX2(std::string_view name, std::filesystem::path path,
+  TextureKTX2(const std::string& name, const std::filesystem::path& path,
               OriginType type = Texture::OriginType::KTX2)
       : Texture(name, path, type) {}
 
@@ -432,6 +429,7 @@ private:
     return {ktxTexsturePtr_t(ktxTex, ktxTextureDeleter), {}};
   }
 
+  // TODO: make it smaller. Use HW.CreateImage
   // TODO: 3D/ArrayTexture
   auto CreateKTX2Image(ktxTexsturePtr_t ktxTexturePtr, VkImageUsageFlags flags)
       -> AllocatedImage {

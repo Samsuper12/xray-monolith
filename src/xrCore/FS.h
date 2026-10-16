@@ -63,6 +63,10 @@ inline void normalize_path(std::fs::path& path) {
 	path = str;
 }
 
+inline std::fs::path normalize_path2(const std::fs::path& path) {
+	return normalize_path(path.c_str());
+}
+
 
 #define CFS_CompressMark (1ul << 31ul)
 #define CFS_HeaderChunkID (666)
