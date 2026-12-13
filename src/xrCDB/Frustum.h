@@ -10,7 +10,7 @@
 //#pragma once
 
 #include "../xrCore/FixedVector.h"
-// #pragma pack(push,4)
+#pragma pack(push,4)
 
 enum EFC_Visible
 {
@@ -102,6 +102,6 @@ public:
 		return testPolyInside(src);
 	}
 };
-// #pragma pack(pop)
+#pragma pack(pop)
 
 #endif // !defined(AFX_FRUSTUM_H__E66ED755_F741_49CF_8B2A_404CCF7067F2__INCLUDED_)

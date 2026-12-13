@@ -6,7 +6,7 @@
 #include "xrMemory.h"
 #include "xrSyncronize.h"
 
-// #pragma pack(push,8)
+#pragma pack(push,8)
 //////////////////////////////////////////////////////////////////////////
 typedef const char* str_c;
 
@@ -265,6 +265,6 @@ inline xr_string UTF8_to_CP1251(xr_string const& utf8)
 #endif
 }
 
-// #pragma pack(pop)
+#pragma pack(pop)
 
 #endif

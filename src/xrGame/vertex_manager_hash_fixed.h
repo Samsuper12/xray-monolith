@@ -63,7 +63,7 @@ struct CVertexManagerHashFixed
 		typedef typename inherited::CGraphVertex CGraphVertex;
 		typedef typename CGraphVertex::_index_type _index_type;
 
-// #pragma pack(push,1)
+#pragma pack(push,1)
 		template <typename _path_id_type2>
 		struct SGraphIndexVertex : public _index_vertex<CGraphVertex, SGraphIndexVertex<_path_id_type2>>
 		{
@@ -73,7 +73,7 @@ struct CVertexManagerHashFixed
 			u32 m_hash;
 			_path_id_type2 m_path_id;
 		};
-// #pragma pack(pop)
+#pragma pack(pop)
 
 		//typedef _path_id_type _path_id_type;
 		typedef SGraphIndexVertex<_path_id_type> CGraphIndexVertex;

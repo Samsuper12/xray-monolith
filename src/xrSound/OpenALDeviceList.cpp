@@ -26,10 +26,10 @@
 #include "Sound.h"
 #include "log.h"
 
-// #pragma warning(push)
+#pragma warning(push)
 // #pragma warning(disable:4995)
 // #include <objbase.h>
-// #pragma warning(pop)
+#pragma warning(pop)
 
 #ifdef _EDITOR
 	log_fn_ptr_type* pLog = NULL;

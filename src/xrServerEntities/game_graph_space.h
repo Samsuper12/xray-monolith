@@ -75,7 +75,7 @@ namespace GameGraph
 
 	typedef associative_vector<_LEVEL_ID, SLevel> LEVEL_MAP;
 
-// #pragma pack(push,1)
+#pragma pack(push,1)
 #ifdef AI_COMPILER
 	struct
 #else
@@ -118,6 +118,7 @@ namespace GameGraph
 		inline const u32& death_point_offset() const;
 		friend class CGameGraph;
 	};
+#pragma pack(pop)
 
 #ifdef AI_COMPILER
 	struct
@@ -148,8 +149,9 @@ namespace GameGraph
 		inline void save(IWriter* reader);
 		friend class CGameGraph;
 	};
-// #pragma pack(pop)
+#pragma pack(pop)
 
+#pragma pack(push, 1)
 #ifdef AI_COMPILER
 	struct
 #else
@@ -184,3 +186,4 @@ namespace GameGraph
 
 	DEFINE_VECTOR(STerrainPlace, TERRAIN_VECTOR, TERRAIN_IT);
 }
+#pragma pack(pop)

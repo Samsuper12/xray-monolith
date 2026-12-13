@@ -38,8 +38,8 @@ inline float _inertion(float _val_cur, float _val_trgt, float _friction)
 template <class T>
 struct _quaternion;
 
-// #pragma pack(push)
-// #pragma pack(1)
+#pragma pack(push)
+#pragma pack(1)
 
 #include "_random.h"
 
@@ -67,6 +67,6 @@ struct _quaternion;
 #ifdef DEBUG
 #include "dump_string.h"
 #endif
-// #pragma pack(pop)
+#pragma pack(pop)
 
 #endif

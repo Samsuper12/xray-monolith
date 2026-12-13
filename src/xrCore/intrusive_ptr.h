@@ -14,7 +14,7 @@
 # include "../xrServerEntities/object_type_traits.h"
 #endif //XRGAME_EXPORTS
 
-// #pragma pack(push,4)
+#pragma pack(push,4)
 
 struct intrusive_base
 {
@@ -100,4 +100,4 @@ inline void swap(intrusive_ptr<object_type, base_type>& lhs, intrusive_ptr<objec
 
 #include "intrusive_ptr_inline.h"
 
-// #pragma pack(pop)
+#pragma pack(pop)

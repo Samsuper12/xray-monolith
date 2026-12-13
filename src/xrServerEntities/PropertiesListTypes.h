@@ -9,7 +9,7 @@
 #include "WaveForm.h"
 #include "gametype_chooser.h"
 
-// // #pragma pack(push, 8)
+#pragma pack(push, 8)
 
 //---------------------------------------------------------------------------
 enum EPropType
@@ -872,6 +872,6 @@ public:
 };
 
 //------------------------------------------------------------------------------
-// // #pragma pack( pop )
+#pragma pack( pop )
 
 #endif

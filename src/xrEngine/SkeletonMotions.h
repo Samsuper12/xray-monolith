@@ -7,7 +7,7 @@
 #include "bone.h"
 #include "SkeletonMotionDefs.h"
 
-class CKinematicsAnimated;
+//class CKinematicsAnimated;
 class CBlend;
 class IKinematics;
 
@@ -20,7 +20,7 @@ enum
 	flRKeyAbsent = (1 << 1),
 	flTKey16IsBit = (1 << 2),
 };
-// #pragma pack(push,2)
+#pragma pack(push,2)
 struct CKey
 {
 	Fquaternion Q; // rotation
@@ -49,7 +49,7 @@ struct CKeyQT
 s16 x1,y1,z1;
 };
 */
-// #pragma pack(pop)
+#pragma pack(pop)
 
 //*** Motion Data *********************************************************************************
 class ENGINE_API CMotion
@@ -139,7 +139,7 @@ public:
 	u16 flags;
 	xr_vector<motion_marks> marks;
 
-	inline float Dequantize(u16 V) const { return float(V) / 655.35f; }
+	static inline float Dequantize(u16 V)  { return float(V) / 655.35f; }
 	inline u16 Quantize(float V) const
 	{
 		s32 t = iFloor(V * 655.35f);

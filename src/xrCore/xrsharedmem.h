@@ -6,7 +6,7 @@
 #include "_stl_extensions.h"
 #include "xrSyncronize.h"
 
-// #pragma pack(push,4)
+#pragma pack(push,4)
 //////////////////////////////////////////////////////////////////////////
 #pragma warning(push)
 #pragma warning(disable : 4200)
@@ -169,6 +169,6 @@ inline bool operator >(ref_smem<T> const& a, ref_smem<T> const& b) { return a._g
 template <class T>
 inline void swap(ref_smem<T>& lhs, ref_smem<T>& rhs) { lhs.swap(rhs); }
 
-// #pragma pack(pop)
+#pragma pack(pop)
 
 #endif

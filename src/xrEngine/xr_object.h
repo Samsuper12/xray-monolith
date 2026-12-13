@@ -27,7 +27,7 @@ class NET_Packet;
 //-----------------------------------------------------------------------------------------------------------
 class IPhysicsShell;
 class IObjectPhysicsCollision;
-// #pragma pack(push,4)
+#pragma pack(push,4)
 class ENGINE_API CObject :
 	public DLL_Pure,
 	public ISpatial,
@@ -246,6 +246,6 @@ public:
 	virtual Fvector get_last_local_point_on_mesh(Fvector const& last_point, u16 bone_id) const;
 };
 
-// #pragma pack(pop)
+#pragma pack(pop)
 
 #endif //__XR_OBJECT_H__

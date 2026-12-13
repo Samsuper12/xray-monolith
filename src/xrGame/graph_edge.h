@@ -32,6 +32,7 @@ public:
 	inline const _vertex_id_type& vertex_id() const;
 };
 
+#pragma pack(push, 1)
 template <
 	typename _edge_weight_type,
 	typename _vertex_type,
@@ -69,5 +70,6 @@ public:
 	inline bool operator==(const _vertex_id_type& vertex_id) const;
 	inline bool operator==(const CEdge& obj) const;
 };
+#pragma pack(pop)
 
 #include "graph_edge_inline.h"

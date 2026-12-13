@@ -8,7 +8,7 @@
 #include "xr_collide_defs.h"
 
 
-// #pragma pack(push,4)
+#pragma pack(push,4)
 
 /*
 Requirements:
@@ -233,6 +233,6 @@ public:
 XRCDB_API extern ISpatial_DB* g_SpatialSpace;
 XRCDB_API extern ISpatial_DB* g_SpatialSpacePhysic;
 
-// #pragma pack(pop)
+#pragma pack(pop)
 
 #endif // #ifndef XRENGINE_ISPATIAL_H_INCLUDED
