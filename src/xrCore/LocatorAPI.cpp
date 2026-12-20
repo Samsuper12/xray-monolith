@@ -785,15 +785,13 @@ const CLocatorAPI::file* CLocatorAPI::exist(string_path& fn, LPCSTR path, LPCSTR
 	return exist(fn);
 }
 
-// TODO: refactor this. Also suze ZoneText(patterns); (yeah, use std::string instead of std::regex at first)
-// TODO: search for O(logN) or even O(1) complexity for this
-std::vector<CLocatorAPI::file> CLocatorAPI::file_list_open_impl(const std::string& path, uint32_t flags, std::initializer_list<std::regex> patterns) {
+std::vector<CLocatorAPI::file> CLocatorAPI::file_list_open_impl(const std::string& path, uint32_t flags, std::initializer_list<std::string> patterns) {
 	PROF_EVENT();
 	ZoneText(path.c_str(), path.size());
 	R_ASSERT(!path.empty());
 	VERIFY(flags);
 	check_pathes();
-
+	int added = 0;
 	std::fs::path N;
 
 	if (path_exist(path.c_str()))
@@ -801,41 +799,62 @@ std::vector<CLocatorAPI::file> CLocatorAPI::file_list_open_impl(const std::strin
 	else
 		N = std::fs::path(path);
 
+	N = N.lexically_normal();
+
 	std::vector<file> dest {};
 	auto begin = m_files.lower_bound({.name = N});
 
-	auto patternMatch = [patterns] (const std::fs::path& p) -> bool {
+	auto useRegex = patterns.size() > 0;
+	std::vector<std::regex> regexPatterns;
+	if (useRegex) {
+		regexPatterns.reserve(patterns.size());
+
+		for (const auto& p: patterns) {
+			regexPatterns.push_back(std::regex(GlobToRegex(p), std::regex::icase));
+		}
+	}
+
+	auto patternMatch = [regexPatterns] (const std::fs::path& p) -> bool {
 		auto s = p.string();
-		for (const auto& pattern : patterns) {
-			if (std::regex_search(s, pattern))
+		for (const auto& p : regexPatterns) {
+			if (std::regex_search(s, p))
 				return true;
 		}
 		return false;
 	};
-	auto useRegex = patterns.size() > 0;
 
 	for (auto itt = begin; itt != m_files.end(); itt++) {
 		const auto& entry = *itt;
+		auto tmp = entry;
 		// FIXME: C++23 std::string::contains.
-		if (!strstr(entry.name.c_str(), N.c_str())) break;
-		if ((flags & FS_RootOnly) != 0 && vfs::parent_path(entry.name) != begin->name) continue;
-		if (useRegex && !patternMatch(entry.name)) continue;
+		if (!strstr(entry.name.c_str(), N.c_str()))
+			continue;
+
+		if ((flags & FS_RootOnly) != 0 && vfs::parent_path(entry.name) != begin->name)
+			continue;
+
+		if (useRegex && !patternMatch(entry.name)) 
+			continue;
 
 		if (vfs::is_regular_file(entry.name)) {
-			if ((flags & FS_ListFiles) == 0) continue;
+			if ((flags & FS_ListFiles) == 0)
+				continue;
 
-			if (flags & FS_ClampExt) {
-				file tmp = entry;
-				tmp.name = entry.name.parent_path() / entry.name.stem();
-				dest.push_back(tmp);
-			}
-			else
-				dest.push_back(entry);
+			auto filePath = (flags & FS_RootOnly) ? entry.name.filename() : entry.name.lexically_relative(begin->name);
+			tmp.name = filePath;
+
+			if (flags & FS_ClampExt) tmp.name = filePath.stem();
+
+			added++;
+			dest.push_back(tmp);
 		}
 		else if (vfs::is_directory(entry.name)) {
-			if ((flags & FS_ListFolders) == 0) continue;
+			if ((flags & FS_ListFolders) == 0)
+				continue;
 
-			dest.push_back(entry);
+			tmp.name = (flags & FS_RootOnly) ? (entry.name.parent_path().filename() / "") : entry.name.lexically_relative(begin->name);
+			added++;
+			dest.push_back(tmp);
 		}
 	}
 
@@ -1443,19 +1462,22 @@ void CLocatorAPI::rescan_path(std::fs::path full_path, BOOL bRecurse)
 	if (I == m_files.end()) return;
 
 	auto outOfScope = [full_path] (const std::fs::path& p) {
-		return p.string().find(full_path.string()) == std::string::npos ? true : false;
+		return 0 != strncmp(p.c_str(), full_path.c_str(), full_path.string().size());
 	};
 
 	auto parentDir = std::fs::is_directory(full_path) ? full_path : full_path.parent_path();
 
-	for(; I != m_files.end(); I++) {
-		const auto& entry = *I;
-		
+	for(; I != m_files.end();) {
+		auto current = I;
+		const auto& entry = *current;
+		I = current;
+		I++;
+
 		if (outOfScope(entry.name)) break;
 		if (entry.vfs != 0xFFFFFFFF) continue;
 		if(!bRecurse && entry.name.parent_path() != parentDir) continue;
 
-		m_files.erase(I);
+		m_files.erase(current);
 	}
 	
 

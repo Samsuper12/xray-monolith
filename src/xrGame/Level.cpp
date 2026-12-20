@@ -173,7 +173,7 @@ namespace crash_saving {
 
 		FS_FileSet fset_temp;
 		NeedAttention("Regex");
-		FS.file_list(fset_temp, "$game_saves$", FS_ListFiles | FS_RootOnly, {std::regex(path_mask)});
+		FS.file_list(fset_temp, "$game_saves$", FS_ListFiles | FS_RootOnly, {path_mask});
 
 		std::vector<FS_File> fset(fset_temp.begin(), fset_temp.end());
 		struct {

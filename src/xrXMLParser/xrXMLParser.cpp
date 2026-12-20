@@ -42,7 +42,7 @@ void ParseFile(LPCSTR path, CMemoryWriter& W, IReader* F, CXml* xml)
 				{
 					FS_FileSet fset;
 					NeedAttention("Regex");
-					FS.file_list(fset, path, FS_ListFiles, {std::regex(inc_name)});
+					FS.file_list(fset, path, FS_ListFiles, {inc_name});
 
 					for (FS_FileSet::iterator it = fset.begin(); it != fset.end(); it++)
 					{

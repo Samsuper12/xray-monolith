@@ -427,7 +427,7 @@ void CMapListHelper::Load()
 	// scan for additional maps
 	FS_FileSet levelCfgs;
 	NeedAttention("Regex");
-	FS.file_list(levelCfgs, "$game_levels$", FS_ListFiles, {std::regex("*level.ltx")});
+	FS.file_list(levelCfgs, "$game_levels$", FS_ListFiles, {"*level.ltx"});
 	for (const FS_File& cfg : levelCfgs)
 	{
 		FS.update_path(cfgFileName, "$game_levels$", cfg.name.c_str());

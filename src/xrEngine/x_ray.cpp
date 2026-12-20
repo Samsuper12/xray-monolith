@@ -1194,7 +1194,7 @@ int CApplication::Level_ID(LPCSTR name, LPCSTR ver, bool bSet)
 		Level_Scan();
 
 	string256 buffer;
-	strconcat(sizeof(buffer), buffer, name, "\\");
+	strconcat(sizeof(buffer), buffer, name, "/");
 	for (u32 I = 0; I < Levels.size(); ++I)
 	{
 		if (0 == _stricmp(buffer, Levels[I].folder))

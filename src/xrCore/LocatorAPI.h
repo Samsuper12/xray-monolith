@@ -125,7 +125,7 @@ private:
 	void setup_fs_path(LPCSTR fs_name);
 	IReader* setup_fs_ltx(LPCSTR fs_name);
 
-	std::vector<CLocatorAPI::file> file_list_open_impl(const std::string& path, uint32_t flags = FS_ListFiles, std::initializer_list<std::regex> patterns = {});
+	std::vector<CLocatorAPI::file> file_list_open_impl(const std::string& path, uint32_t flags = FS_ListFiles, std::initializer_list<std::string> patterns = {});
 public:
 	CLocatorAPI();
 	~CLocatorAPI();
@@ -174,7 +174,7 @@ public:
 	u32 get_file_age(LPCSTR nm);
 	void set_file_age(LPCSTR nm, u32 age);
 
-	inline std::vector<std::fs::path> file_list_open(const std::string& path, uint32_t flags = FS_ListFiles, std::initializer_list<std::regex> patterns = {}) {
+	inline std::vector<std::fs::path> file_list_open(const std::string& path, uint32_t flags = FS_ListFiles, std::initializer_list<std::string> patterns = {}) {
 		auto files = file_list_open_impl(path, flags, patterns);
 		std::vector<std::fs::path> ret;
 		ret.reserve(files.size());
@@ -184,14 +184,14 @@ public:
 
 		return ret;
 	}
-	inline std::vector<std::fs::path> file_list_open(const std::string& initial, const std::string& folder, uint32_t flags = FS_ListFiles, std::initializer_list<std::regex> patterns = {}) {
+	inline std::vector<std::fs::path> file_list_open(const std::string& initial, const std::string& folder, uint32_t flags = FS_ListFiles, std::initializer_list<std::string> patterns = {}) {
 		std::fs::path N;
 		R_ASSERT(!initial.empty());
 		update_path(N, initial.c_str(), folder.c_str());
 		return file_list_open(N.c_str(), flags, patterns);
 	}
 
-	inline int file_list(FS_FileSet& dest, LPCSTR path, u32 flags = FS_ListFiles, std::initializer_list<std::regex> patterns = {}) {
+	inline int file_list(FS_FileSet& dest, LPCSTR path, u32 flags = FS_ListFiles, std::initializer_list<std::string> patterns = {}) {
 		auto files = file_list_open_impl(path, flags, patterns);
 
 		// FIXME: it looks good. Maybe everything is ok.

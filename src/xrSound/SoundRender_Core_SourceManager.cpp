@@ -39,7 +39,7 @@ void CSoundRender_Core::i_create_all_sources()
 
 	FS_FileSet flist;
 	NeedAttention("Regex");
-	FS.file_list(flist, "$game_sounds$", FS_ListFiles, {std::regex("*\.ogg")});
+	FS.file_list(flist, "$game_sounds$", FS_ListFiles, {"*\.ogg"});
 	const size_t sizeBefore = s_sources.size();
 
 	Lock lock;

@@ -414,15 +414,15 @@ void CInifile::Load(IReader* F, std::fs::path path
 					continue;
 				}
 
-				auto FilePath = std::fs::path(m_file_name);
-
+				auto FilePath = vfs::parent_path(std::fs::path(m_file_name));
+				auto FileName = std::fs::path(m_file_name).stem();
 				//Collect all files that could potentially be confused as a root file by our mod files
 				FS_FileSet AmbiguousFiles;
-				FS.file_list(AmbiguousFiles, FilePath.parent_path().c_str(), FS_ListFiles, {std::regex((std::string(FilePath.stem()) + "_.*\\.ltx$"))}); 
+				FS.file_list(AmbiguousFiles, FilePath.parent_path().c_str(), FS_ListFiles, {FileName.string() + std::string("_*.ltx")}); 
 
 				//Collect all matching mod files
 				FS_FileSet ModFiles;
-				FS.file_list(ModFiles, FilePath.c_str(), FS_ListFiles, {std::regex(("mod_" + std::string(FilePath.stem()) + "_.*\\.ltx$"))});
+				FS.file_list(ModFiles, FilePath.c_str(), FS_ListFiles, {("mod_" + FileName.string() + "_*.ltx")});
 
 				for (auto It = ModFiles.begin(); It != ModFiles.end(); ++It)
 				{
@@ -449,8 +449,8 @@ void CInifile::Load(IReader* F, std::fs::path path
 					{
 						continue;
 					}
-
-					loadFile((std::string(FilePath.parent_path()) + ModFileName).c_str(), FilePath.parent_path().c_str(), ModFileName.c_str());
+					auto p = FilePath / ModFileName;
+					loadFile(p.c_str(), FilePath.c_str(), ModFileName.c_str());
 				}
 
 				continue;
@@ -519,7 +519,7 @@ void CInifile::Load(IReader* F, std::fs::path path
 					if (strstr(inc_name, "*.ltx"))
 					{
 						FS_FileSet fset;
-						FS.file_list(fset, inc_path.c_str(), FS_ListFiles, {std::regex(GlobToRegex(inc_name))});
+						FS.file_list(fset, inc_path.c_str(), FS_ListFiles, {inc_name});
 
 						for (auto it = fset.begin(); it != fset.end(); it++)
 						{

@@ -194,7 +194,7 @@ void IGame_Persistent::Prefetch()
 	const auto loadFileFolder = [&](std::fs::path _folder)
 	{
 		NeedAttention("Regex");
-		auto files = FS.file_list_open(_folder, FS_ListFiles, {std::regex(R"(.*[.]dds$)")});
+		auto files = FS.file_list_open(_folder, FS_ListFiles, {"(.*[.]dds$)"});
 
 		for(auto& file : files) {
 			Device.m_pRender->ResourcesPrefetchCreateTexture(file.c_str());

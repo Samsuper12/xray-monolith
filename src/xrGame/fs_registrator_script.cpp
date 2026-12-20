@@ -5,7 +5,6 @@
 #include "pch_script.h"
 #include "fs_registrator.h"
 #include <filesystem>
-#include "ReGlob.hpp"
 using namespace luabind;
 
 LPCSTR get_file_age_str(CLocatorAPI* fs, LPCSTR nm);
@@ -134,7 +133,7 @@ FS_file_list_ex::FS_file_list_ex(LPCSTR path, u32 flags, LPCSTR mask)
 
 	FS_FileSet files;
 	NeedAttention("Regex");
-	FS.file_list(files, path, flags, {SudoMaker::ReGlob::Regexp(mask, {.globstars = true})});
+	FS.file_list(files, path, flags, {mask});
 
 	for (FS_FileSetIt it = files.begin(); it != files.end(); ++it)
 	{
@@ -171,7 +170,8 @@ FS_file_list file_list_open_script(CLocatorAPI* fs, LPCSTR initial, u32 flags)
 
 FS_file_list file_list_open_script_2(CLocatorAPI* fs, LPCSTR initial, LPCSTR folder, u32 flags)
 {
-	return FS_file_list(fs->file_list_open(initial, folder, flags));
+	auto f = fs->file_list_open(initial, normalize_path(folder).c_str(), flags);
+	return FS_file_list(f);
 }
 
 void dir_delete_script_2(CLocatorAPI* fs, LPCSTR path, LPCSTR nm, int remove_files)
@@ -222,6 +222,7 @@ void fs_registrator::script_register(lua_State* L)
 					.def_readonly("m_FilterCaption",			&FS_Path::m_FilterCaption),
 		*/
 		class_<CLocatorAPI::file>("fs_file")
+		// TODO: revert normalize_path before read
 		.def_readonly("name", &CLocatorAPI::file::name)
 		.def_readonly("vfs", &CLocatorAPI::file::vfs)
 		.def_readonly("ptr", &CLocatorAPI::file::ptr)
