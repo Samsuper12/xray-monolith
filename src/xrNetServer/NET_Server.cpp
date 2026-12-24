@@ -247,11 +247,15 @@ IPureServer::~IPureServer()
 
 IPureServer::EConnect IPureServer::Connect(LPCSTR options, GameDescriptionData& game_descr)
 {
-// 	connect_options = options;
+
+	if (strstr(options, "/single")){
+		psNET_direct_connect = TRUE;}
+	connect_options = options;
+	return ErrNoError;
+
 // 	psNET_direct_connect = FALSE;
 
-// 	if (strstr(options, "/single"))
-// 		psNET_direct_connect = TRUE;
+
 
 // 	// Parse options
 // 	string4096 session_name;
@@ -669,43 +673,43 @@ void IPureServer::SendTo(ClientID ID/*DPNID ID*/, NET_Packet& P, u32 dwFlags, u3
 
 void IPureServer::SendBroadcast_LL(ClientID exclude, void* data, u32 size, u32 dwFlags)
 {
-	// struct ClientExcluderPredicate
-	// {
-	// 	ClientID id_to_exclude;
+	struct ClientExcluderPredicate
+	{
+		ClientID id_to_exclude;
 
-	// 	ClientExcluderPredicate(ClientID exclude) :
-	// 		id_to_exclude(exclude)
-	// 	{
-	// 	}
+		ClientExcluderPredicate(ClientID exclude) :
+			id_to_exclude(exclude)
+		{
+		}
 
-	// 	bool operator()(IClient* client)
-	// 	{
-	// 		if (client->ID == id_to_exclude)
-	// 			return false;
-	// 		if (!client->flags.bConnected)
-	// 			return false;
-	// 		return true;
-	// 	}
-	// };
-	// struct ClientSenderFunctor
-	// {
-	// 	IPureServer* m_owner;
-	// 	void* m_data;
-	// 	u32 m_size;
-	// 	u32 m_dwFlags;
+		bool operator()(IClient* client)
+		{
+			if (client->ID == id_to_exclude)
+				return false;
+			if (!client->flags.bConnected)
+				return false;
+			return true;
+		}
+	};
+	struct ClientSenderFunctor
+	{
+		IPureServer* m_owner;
+		void* m_data;
+		u32 m_size;
+		u32 m_dwFlags;
 
-	// 	ClientSenderFunctor(IPureServer* owner, void* data, u32 size, u32 dwFlags) :
-	// 		m_owner(owner), m_data(data), m_size(size), m_dwFlags(dwFlags)
-	// 	{
-	// 	}
+		ClientSenderFunctor(IPureServer* owner, void* data, u32 size, u32 dwFlags) :
+			m_owner(owner), m_data(data), m_size(size), m_dwFlags(dwFlags)
+		{
+		}
 
-	// 	void operator()(IClient* client)
-	// 	{
-	// 		m_owner->SendTo_LL(client->ID, m_data, m_size, m_dwFlags);
-	// 	}
-	// };
-	// ClientSenderFunctor temp_functor(this, data, size, dwFlags);
-	// net_players.ForFoundClientsDo(ClientExcluderPredicate(exclude), temp_functor);
+		void operator()(IClient* client)
+		{
+			m_owner->SendTo_LL(client->ID, m_data, m_size, m_dwFlags);
+		}
+	};
+	ClientSenderFunctor temp_functor(this, data, size, dwFlags);
+	net_players.ForFoundClientsDo(ClientExcluderPredicate(exclude), temp_functor);
 }
 
 void IPureServer::SendBroadcast(ClientID exclude, NET_Packet& P, u32 dwFlags)

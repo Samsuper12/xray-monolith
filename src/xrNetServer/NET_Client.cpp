@@ -217,6 +217,19 @@ NET_Packet* INetQueue::Retreive()
 
 void INetQueue::Release()
 {
+
+
+	VERIFY(!ready.empty());
+	u32 tmp_time = GetTickCount() - 60000;
+	u32 size = unused.size();
+	ready.front()->B.count = 0;
+	if ((LastTimeCreate < tmp_time) && (size > 32))
+	{
+		xr_delete(ready.front());
+	}
+	else
+		unused.push_back(ready.front());
+	ready.pop_front();
 	//cs.Enter		();
 	// //#ifdef _DEBUG
 	// //		Msg ("INetQueue::Release - ready %d, unused %d", ready.size(), unused.size());
@@ -363,6 +376,9 @@ IPureClient::IPureClient(CTimer* timer): net_Statistic(timer)
 	net_Time_LastUpdate = 0;
 	net_TimeDelta = 0;
 	net_TimeDelta_Calculated = 0;
+	net_Connected = EnmConnectionWait;
+	net_Syncronised = FALSE;
+	net_Disconnected = FALSE;
 
 	pClNetLog = NULL; //xr_new<INetLog>("logs\\net_cl_log.log", timeServer());
 }
@@ -376,6 +392,10 @@ IPureClient::~IPureClient()
 
 BOOL IPureClient::Connect(LPCSTR options)
 {
+	net_Connected = EnmConnectionCompleted;
+	net_TimeDelta = 0;
+	net_Disconnected = FALSE;
+	return TRUE;
 // 	R_ASSERT(options);
 // 	net_Disconnected = FALSE;
 
