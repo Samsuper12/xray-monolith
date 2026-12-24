@@ -84,7 +84,7 @@ float g_cl_lvInterp = 0.1f;
 u32 lvInterpSteps = 0;
 
 #ifdef SPAWN_ANTIFREEZE
-BOOL spawn_antifreeze = TRUE;
+BOOL spawn_antifreeze = FALSE;
 BOOL spawn_antifreeze_debug = FALSE;
 static xrCriticalSection prefetch_cs;
 static void* prefetch_thread_signal;
@@ -928,9 +928,7 @@ void CLevel::OnFrame()
 	{
 		if (OnClient() && GameID() != eGameIDSingle)
 		{
-#ifdef DEBUG
             Msg("--- I'm disconnected, so clear all objects...");
-#endif
 			ClearAllObjects();
 		}
 		Engine.Event.Defer("kernel:disconnect");

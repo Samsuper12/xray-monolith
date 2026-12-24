@@ -2861,8 +2861,8 @@ void CCC_RegisterCommands()
 
 	CMD4(CCC_Integer, "mt_update_weapon_sounds", &mt_UpdateWeaponSounds, 0, 1);
 
-	CMD4(CCC_Integer, "spawn_antifreeze", &spawn_antifreeze, 0, 1);
-	CMD4(CCC_Integer, "spawn_antifreeze_debug", &spawn_antifreeze_debug, 0, 1);
+	//CMD4(CCC_Integer, "spawn_antifreeze", &spawn_antifreeze, 0, 1);
+	//CMD4(CCC_Integer, "spawn_antifreeze_debug", &spawn_antifreeze_debug, 0, 1);
 
 	CMD4(CCC_Float, "ik_calc_dist", &IK_CALC_DIST, 50, 150);
 	CMD4(CCC_Float, "ik_calc_ssa", &IK_CALC_SSA, 0.001f, 0.02f);
@@ -2966,8 +2966,10 @@ void CCC_RegisterCommands()
 
 	// Input buffer sizes
 	// FIXME:
-	//CMD4(CCC_Integer, "mouse_buffer_size", &MOUSEBUFFERSIZE, 64, 2048);
-	//CMD4(CCC_Integer, "keyboard_buffer_size", &KEYBOARDBUFFERSIZE, 64, 512);
+	int MOUSEBUFFERSIZE = 1024;
+	int KEYBOARDBUFFERSIZE = 256;
+	CMD4(CCC_Integer, "mouse_buffer_size", &MOUSEBUFFERSIZE, 64, 2048);
+	CMD4(CCC_Integer, "keyboard_buffer_size", &KEYBOARDBUFFERSIZE, 64, 512);
 
 	// Print warnings when using bone_position and bone_direction functions and encounter invalid bones
 	CMD4(CCC_Integer, "print_bone_warnings", &print_bone_warnings, 0, 1);
