@@ -4,7 +4,7 @@
 
 import xr.RV;
 import RenderFactory.UIRender;
-
+import RV.RenderFactory.DebugRender;
 extern void xrRender_initconsole();
 BOOL DllMainXrRenderRV()
 {
@@ -13,7 +13,7 @@ BOOL DllMainXrRenderRV()
 		// ::DU = &DUImpl;
 		// //::vid_mode_token			= inited by HW;
 		UIRender = &UIRenderImpl;
-		// DRender	= &DebugRenderImpl;
+		DRender	= &DebugRenderImpl;
 		xrRender_initconsole();
 }
 

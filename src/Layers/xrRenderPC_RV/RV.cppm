@@ -18,6 +18,7 @@ module;
 #include <Render.h>
 #include <device.h>
 #include <memory>
+#include <Fmesh.h>
 
 export module xr.RV;
 export import RV.Utils;
@@ -28,6 +29,16 @@ import RenderFactory.RenderDeviceRender;
 export import RV.Resources.Texture;
 export import RV.Resources.Shader;
 export import RV.Resources.RenderPass;
+
+import RV.Resources.RenderVisual;
+import RV.Resources.RenderVisual.FVisual;
+import RV.Resources.RenderVisual.FHierrarhyVisual;
+import RV.Resources.RenderVisual.FProgressive;
+import RV.Resources.RenderVisual.SkeletonCustom;
+import RV.Resources.RenderVisual.SkeletonAnimated;
+import RV.Resources.RenderVisual.FSkinned;
+//import RV.LightTrack;
+
 export class CRender : public IRender_interface, public pureFrame {
 
 public:
@@ -162,7 +173,7 @@ public:
 
   //
   virtual IRender_ObjectSpecific *ros_create(IRenderable *parent) override {
-    render_stub();
+    render_stub();// return xr_new<CROS_impl>();
   }
   virtual void ros_destroy(IRender_ObjectSpecific *&) override {
     render_stub();
@@ -367,30 +378,33 @@ IRenderVisual *CRender::model_Create(LPCSTR name,
     }
   }
 
-  // IRenderVisual *V = nullptr;
-  // IReader *modelReader = FS.r_open(modelPath.c_str());
-  // switch (H.type) {
-  //   // 	case MT_NORMAL: // our base visual
-  //   // 		V = xr_new<Fvisual>();
-  //   // 		break;
-  //   // 	case MT_HIERRARHY:
-  //   // 		V = xr_new<FHierrarhyVisual>();
-  //   // 		break;
-  //   // 	case MT_PROGRESSIVE: // dynamic-resolution visual
-  //   // 		V = xr_new<FProgressive>();
-  //   // 		break;
-  //   // 	case MT_SKELETON_ANIM:
-  //   // 		V = xr_new<CKinematicsAnimated>();
-  //   // 		break;
-  //   // 	case MT_SKELETON_RIGID:
-  //   // 		V = xr_new<CKinematics>();
-  //   // 		break;
-  //   // 	case MT_SKELETON_GEOMDEF_PM:
-  //   // 		V = xr_new<CSkeletonX_PM>();
-  //   // 		break;
-  //   // 	case MT_SKELETON_GEOMDEF_ST:
-  //   // 		V = xr_new<CSkeletonX_ST>();
-  //   // 		break;
+  vkRender_Visual *V = nullptr;
+  IReader *modelReader = FS.r_open(modelPath.c_str());
+
+  ogf_header H;
+  modelReader->r_chunk_safe(OGF_HEADER, &H, sizeof(H));
+   switch (H.type) {
+   	case MT_NORMAL: // our base visual
+   		V = xr_new<FVisual>();
+   		break;
+   	case MT_HIERRARHY:
+   		V = xr_new<FHierrarhyVisual>();
+   		break;
+   	case MT_PROGRESSIVE: // dynamic-resolution visual
+   		V = xr_new<FProgressive>();
+   		break;
+   	case MT_SKELETON_ANIM:
+   		V = xr_new<CKinematicsAnimated>();
+   		break;
+   	case MT_SKELETON_RIGID:
+   		V = xr_new<CKinematics>();
+   		break;
+   	case MT_SKELETON_GEOMDEF_PM:
+   		V = xr_new<CSkeletonX_PM>();
+   		break;
+   	case MT_SKELETON_GEOMDEF_ST:
+   		V = xr_new<CSkeletonX_ST>();
+   		break;
   //   // 	case MT_PARTICLE_EFFECT:
   //   // 		V = xr_new<PS::CParticleEffect>();
   //   // 		break;
@@ -408,14 +422,17 @@ IRenderVisual *CRender::model_Create(LPCSTR name,
   //   // 		V = xr_new<FTreeVisual_PM>();
   //   // 		break;
   //   // #endif
-  // default:
-  //   Msg("[RV][ERR]: unexpected ogf model type: %d", H.type);
-  //   return nullptr;
-  // }
+  default:
+    Msg("[RV][ERR]: unexpected ogf model type: %d", H.type);
+    return nullptr;
+  }
+
+  V->Load(modelPath.c_str(), modelReader, 0);
 
   // DEV()->CreateModel(V);
   // FS.r_close(data);
   // // return DEV->CreateModel(name);
+  return V;
 }
 
 auto CRender::CreateTexture(const std::string &textureName)

@@ -27,7 +27,7 @@ struct ModelDef {
 export struct IResource {
   std::string name;
   std::filesystem::path path;
-  enum class ResourceType { None, Texture, RenderPass, Shader } resourceType;
+  enum class ResourceType { None, Texture, RenderPass, Shader, Model} resourceType;
 
   IResource(const std::string &name, const std::filesystem::path path,
             ResourceType type)
@@ -47,17 +47,19 @@ export struct IResource {
 export class CResourceManager {
 
 public:
-  std::vector<ModelDef> models;
+  //std::vector<ModelDef> models;
   std::unordered_map<std::string, size_t> modelIndices;
 
   std::unordered_map<std::string, std::shared_ptr<IResource>> textures;
   std::unordered_map<std::string, std::shared_ptr<IResource>> shaders;
   std::unordered_map<std::string, std::shared_ptr<IResource>> renderPasses;
+  std::unordered_map<std::string, std::shared_ptr<IResource>> models;
 
   CResourceManager() {
     textures.reserve(1000);
     shaders.reserve(1000);
     renderPasses.reserve(500);
+    models.reserve(500);
   }
 
   ~CResourceManager() { render_stub(); }
@@ -85,6 +87,10 @@ auto CResourceManager::OnDeviceCreate(std::fs::path file) -> void {
   PROF_EVENT();
 }
 
+// TODO: use coroutines with default resources. For example, complex model loads
+// in > 1 stages: Cube with real HxWxZ, then low-poly model with low precission
+// textures and no light and only then fully loaded model with all top-graphics
+// properties
 // TODO: fix an issue when one name used twice.
 auto CResourceManager::AddResource(std::shared_ptr<IResource> ptr,
                                    IResource::ResourceType type) -> void {

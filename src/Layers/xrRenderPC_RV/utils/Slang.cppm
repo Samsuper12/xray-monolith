@@ -125,7 +125,7 @@ inline auto getShaderRoot() -> std::fs::path {
 }
 
 inline auto getShaderPath(std::fs::path shader_name)
-    -> std::optional<std::fs::path> {
+    -> std::fs::path {
   normalize_path(shader_name);
   shader_name.replace_extension(".slang");
 
@@ -135,7 +135,7 @@ inline auto getShaderPath(std::fs::path shader_name)
   if (std::fs::exists(path))
     return path;
 
-  return std::nullopt;
+  return "none";
 }
 } // namespace rv::utils::slang_shader
 

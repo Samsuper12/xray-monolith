@@ -8,7 +8,7 @@
 
 class IKinematics;
 class CBlend;
-class CKinematicsAnimated;
+//class CKinematicsAnimated;
 class CBoneInstanceAnimated;
 struct CKey;
 class CInifile;

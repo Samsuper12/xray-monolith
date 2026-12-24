@@ -45,9 +45,18 @@ add_module(XRay.Render.RV
   CXX_MODULES
 
   RV.cppm
+
+  #LightTrack.cppm
   
-  RenderVisual/RenderVisual.cppm
-  RenderVisual/vkRenderVisual.cppm
+  Resources/RenderVisual/vkRenderVisual.cppm
+  Resources/RenderVisual/FVisual.cppm
+  Resources/RenderVisual/FHierrarhyVisual.cppm
+  Resources/RenderVisual/FProgressive.cppm
+  Resources/RenderVisual/SkeletonCustom.cppm
+  Resources/RenderVisual/SkeletonAnimated.cppm
+  Resources/RenderVisual/FSkinned.cppm
+
+
   
   ResourceManager.cppm
   Resources/Texture.cppm
@@ -71,6 +80,7 @@ add_module(XRay.Render.RV
   RenderFactory/vkUISequenceVideoItem.cppm
   RenderFactory/vkThunderboltRender.cppm
   RenderFactory/vkThunderboltDescRender.cppm
+  RenderFactory/vkDebugRender.cppm
 
   HW/HW.cppm
   HW/Allocation.cppm

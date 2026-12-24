@@ -15,7 +15,7 @@ class Shader : public IResource {
 public:
   std::map<std::string, VkShaderModule> stages;
 
-  Shader(const std::string &name) :inherited(name, normalize_path2(rv::utils::slang_shader::getShaderPath(name).value()), IResource::ResourceType::Shader) {
+  Shader(const std::string &name) :inherited(name, normalize_path2(rv::utils::slang_shader::getShaderPath(name)), IResource::ResourceType::Shader) {
   }
   virtual ~Shader() override {};
 

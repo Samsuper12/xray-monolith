@@ -4,7 +4,8 @@ module;
 #include <Fmesh.h>
 #include <render_stub.hpp>
 #include <vis_common.h>
-export module RenderVisual.vkRenderVisual;
+#include <FS.h>
+export module RV.Resources.RenderVisual;
 export import RV.ResourceManager;
 
 import RV.HW;
@@ -88,40 +89,44 @@ public:
 
 void vkRender_Visual::Load(const char* N, IReader* data, u32 flags)
 {
-	dbg_name = N;
-	dbg_id = 1;
-	// TODO:
-	//skinning = ::Render->m_skinning;
+	// dbg_name = N;
+	// dbg_id = 1;
+	// // TODO:
+	// //skinning = ::Render->m_skinning;
 
-	// header
-	VERIFY(data);
-	ogf_header hdr;
-	if (data->r_chunk_safe(OGF_HEADER, &hdr, sizeof(hdr)))
-	{
-		R_ASSERT2(hdr.format_version==xrOGF_FormatVersion, "Invalid visual version");
-		Type = hdr.type;
-		//if (hdr.shader_id)	shader	= ::Render->getShader	(hdr.shader_id);
-		vis.box.set(hdr.bb.min, hdr.bb.max);
-		vis.sphere.set(hdr.bs.c, hdr.bs.r);
-	}
-	else
-	{
-		FATAL("Invalid visual");
-	}
+	// // header
+	// VERIFY(data);
+	// ogf_header hdr;
+	// if (data->r_chunk_safe(OGF_HEADER, &hdr, sizeof(hdr)))
+	// {
+	// 	R_ASSERT2(hdr.format_version==xrOGF_FormatVersion, "Invalid visual version");
+	// 	Type = hdr.type;
+	// 	//if (hdr.shader_id)	shader	= ::Render->getShader	(hdr.shader_id);
+	// 	vis.box.set(hdr.bb.min, hdr.bb.max);
+	// 	vis.sphere.set(hdr.bs.c, hdr.bs.r);
+	// }
+	// else
+	// {
+	// 	FATAL("Invalid visual");
+	// }
 
+  if (!data) {
+    Msg("[RV][ERR]: wrong IReader, N:%s", N);
+  }
 	// Shader
 	if (data->find_chunk(OGF_TEXTURE))
 	{
 		string256 fnT, fnS;
 		data->r_stringZ(fnT, sizeof(fnT));
 		data->r_stringZ(fnS, sizeof(fnS));
-		dbg_shader_def = fnS;
-		dbg_texture_def = fnT;
-		ResetShaderTexture();
+		// dbg_shader_def = fnS;
+		// dbg_texture_def = fnT;
+    Msg("[RV][INFO]: Loading Visual: %s, %s", fnS, fnT);
+		//ResetShaderTexture();
 	}
 
-  if (data->find_chunk(OGF_S_DESC)) 
-	  desc.Load		(*data);
+  // if (data->find_chunk(OGF_S_DESC)) 
+	//   desc.Load		(*data);
 }
 
 void vkRender_Visual::SetShaderTexture(const char* s_shader, const char* s_texture)
@@ -159,7 +164,7 @@ void vkRender_Visual::SetShaderTexture(const char* s_shader, const char* s_textu
 
 void vkRender_Visual::ResetShaderTexture()
 {
-	if ((dbg_shader != dbg_shader_def) || (dbg_texture != dbg_texture_def))
-		SetShaderTexture(dbg_shader_def.c_str(), dbg_texture_def.c_str());
+	// if ((dbg_shader != dbg_shader_def) || (dbg_texture != dbg_texture_def))
+	// 	SetShaderTexture(dbg_shader_def.c_str(), dbg_texture_def.c_str());
 }
 

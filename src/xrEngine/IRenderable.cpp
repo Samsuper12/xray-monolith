@@ -6,7 +6,8 @@ IRenderable::IRenderable()
 	renderable.xform.identity();
 	renderable.visual = NULL;
 	renderable.pROS = NULL;
-	renderable.pROS_Allowed = TRUE;
+	// FIXME:
+	renderable.pROS_Allowed = FALSE;
 	ISpatial* self = fast_dynamic_cast<ISpatial*>(this);
 	if (self) self->spatial.type |= STYPE_RENDERABLE;
 }

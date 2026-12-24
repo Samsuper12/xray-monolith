@@ -28,12 +28,15 @@ namespace animation
 		static const u32 max = MAX_CHANNELS;
 
 	private:
-		static const channal_rule rules [ max ];
+		constexpr static const channal_rule rules [ max ] = {{lerp, lerp}, {lerp, lerp}, {lerp, add}, {lerp, add}};
 		float factors [ max ];
 	public:
-		channels();
-		void init();
-		void set_factor(u16 channel, float factor);
+		channels() {init();}
+		void init() {std::fill(factors, factors + max, 1.f);}
+		void set_factor(u16 channel, float factor) {
+			VERIFY(channel < max);
+			factors[channel] = factor;
+		}
 	public:
 
 		inline const channal_rule& rule(u16 channel)
@@ -49,3 +52,7 @@ namespace animation
 		}
 	};
 };
+
+
+
+
