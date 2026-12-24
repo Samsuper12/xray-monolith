@@ -57,8 +57,7 @@ public:
 	}
 	inline float GetElapsed_sec() const
 	{
-		std::chrono::duration<float> t = std::chrono::duration_cast<std::chrono::seconds>(GetElapsed_ticks());
-		return t.count();
+		return std::chrono::duration<float>(GetElapsed_ticks()).count();
 	}
 
 	inline void Dump() const
@@ -82,8 +81,8 @@ private:
 	{
 		auto delta = current - m_real_ticks;
 		auto time_factor_d = time_factor();
-		auto time = delta * time_factor_d + std::chrono::nanoseconds{5};
-		return m_ticks + std::chrono::duration_cast<duration_t>(time);
+		auto time = std::chrono::duration<double, std::nano>(delta) * double(time_factor()) + std::chrono::nanoseconds{5};
+	return m_ticks + std::chrono::duration_cast<duration_t>(time);
 	}
 
 public:
