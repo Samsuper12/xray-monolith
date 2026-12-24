@@ -21,6 +21,7 @@ protected:
 
 public:
 	inline CObjectItemAbstract(const CLASS_ID& clsid, LPCSTR script_clsid);
+	virtual ~CObjectItemAbstract() = default;
 	inline const CLASS_ID& clsid() const;
 	inline shared_str script_clsid() const;
 #ifndef NO_XR_GAME
